@@ -27,7 +27,7 @@ const withAbsoluteUrl = (a: TemplateAsset): TemplateAsset => ({ ...a, url: absol
 export const templatesHttp: TemplateRepository = {
   list: (scopeId, q) =>
     api.get<ResultTemplate[]>(`/units/${scopeId}/templates`, {
-      query: { status: q?.status, serviceTypeId: q?.serviceTypeId, unitId: q?.unitId, search: q?.search },
+      query: { status: q?.status, serviceTypeId: q?.serviceTypeId, unitId: q?.unitId, search: q?.search, others: q?.others || undefined },
     }),
 
   get: (id) => api.get<ResultTemplate>(`/templates/${id}`),
@@ -39,7 +39,7 @@ export const templatesHttp: TemplateRepository = {
 
   setStatus: (id, status) => api.post<ResultTemplate>(`/templates/${id}/status`, { status }),
 
-  duplicate: (id, opts) => api.post<ResultTemplate>(`/templates/${id}/duplicate`, compact({ name: opts?.name, unitIds: opts?.unitIds })),
+  duplicate: (id, opts) => api.post<ResultTemplate>(`/templates/${id}/duplicate`, compact({ name: opts?.name, unitIds: opts?.unitIds, ownerUnitId: opts?.ownerUnitId })),
 
   createDefaultReceipt: (scopeId, input) => api.post<ResultTemplate>(`/units/${scopeId}/templates/default-receipt`, compact({ name: input?.name, unitIds: input?.unitIds, paper: input?.paper, language: input?.language })),
 

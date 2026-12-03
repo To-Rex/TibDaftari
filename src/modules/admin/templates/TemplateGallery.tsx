@@ -95,6 +95,9 @@ export function TemplateGallery({ kind }: { kind: TemplateKind }) {
   const [creating, setCreating] = useState(false)
   const [createInitial, setCreateInitial] = useState<CreateInitial | undefined>(undefined)
   const [fromUnit, setFromUnit] = useState(false)
+  // "from another unit" also offers what this list hides: templates of the units above bound only to other units
+  const othersQ = useTemplates(scopeId, { others: true }, fromUnit)
+  const others = useMemo(() => (othersQ.data ?? []).filter((x) => templateKind(x) === kind), [othersQ.data, kind])
   const assets = useTemplateAssets(scopeId)
   const qc = useQueryClient()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -182,8 +185,12 @@ export function TemplateGallery({ kind }: { kind: TemplateKind }) {
       nav(templateEditorRoute(tpl))
     } catch (e) { toast.error(errorMessage(e)) }
   }
-  // a copy made while a unit is filtered is bound to that unit only — the way to get a unit-specific variant of a shared template
-  const duplicate = async (tpl: ResultTemplate) => { try { await dup.mutateAsync({ id: tpl.id, unitIds: unitBinding.length ? unitBinding : undefined }); toast.success(t('catalog.templates.duplicated')) } catch (e) { toast.error(errorMessage(e)) } }
+  // a copy made while a unit is filtered is bound to that unit only — the way to get a unit-specific variant of a shared template;
+  // a copy of a template inherited from above belongs to this unit (it must not appear in every other unit below the owner)
+  const duplicate = async (tpl: ResultTemplate) => {
+    const inherited = !shape.under(scopeId).some((u) => u.id === tpl.ownerUnitId)
+    try { await dup.mutateAsync({ id: tpl.id, unitIds: unitBinding.length ? unitBinding : undefined, ownerUnitId: inherited ? scopeId : undefined }); toast.success(t('catalog.templates.duplicated')) } catch (e) { toast.error(errorMessage(e)) }
+  }
   const setSt = async (tpl: ResultTemplate, s: ResultTemplate['status']) => {
     try { await setStatusM.mutateAsync({ id: tpl.id, status: s }); toast.success(s === 'active' ? t('catalog.templates.activated') : t('catalog.templates.archived')); setToActivate(null) } catch (e) { toast.error(errorMessage(e)) }
   }
@@ -322,7 +329,7 @@ export function TemplateGallery({ kind }: { kind: TemplateKind }) {
         </div>
       )}
 
-      <ImportFromUnitModal open={fromUnit} onClose={() => setFromUnit(false)} scopeId={scopeId} units={units} templates={all} />
+      <ImportFromUnitModal open={fromUnit} onClose={() => setFromUnit(false)} scopeId={scopeId} units={units} templates={others} />
       <NewTemplateModal open={creating} onClose={() => setCreating(false)} kind={kind} serviceTypes={services} categories={cats} units={units} rootId={scopeId} templates={all} onSubmit={create} saving={save.isPending} initial={createInitial} />
       <ConfirmDialog open={!!toDelete} onClose={() => setToDelete(null)} danger loading={del.isPending} title={t('catalog.templates.deleteTitle', { name: toDelete?.name ?? '' })} description={t('catalog.templates.deleteHint')} confirmText={t('common.delete')} cancelText={t('common.cancel')}
         onConfirm={async () => { try { await del.mutateAsync(toDelete!.id); setToDelete(null); toast.success(t('catalog.templates.deleted')) } catch (e) { toast.error(errorMessage(e)) } }} />

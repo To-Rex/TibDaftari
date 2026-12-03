@@ -1,8 +1,9 @@
 /**
- * "Boshqa birlikdan olish": copy templates that belong to other units of the scope's subtree (one facility's
- * own templates, say) into the chosen units — each copy is a draft owned by this scope and bound to those units,
- * free to edit without touching the source. Templates of the units above are already visible everywhere below
- * them, so they are never offered here.
+ * "Boshqa birlikdan olish": copy templates the scope cannot use — those of other units of its subtree (one
+ * facility's own, say) and those of the units above that are bound only to other units (another district's; the
+ * scope's own list hides them) — into the chosen units. Each copy is a draft owned by this scope and bound to those
+ * units, free to edit without touching the source. What the units above share with everyone below is already
+ * usable here, so it is never offered.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,7 +23,7 @@ export function ImportFromUnitModal({ open, onClose, scopeId, units, templates, 
   scopeId: Id
   /** the visible organisation tree (flat) */
   units: OrgUnit[]
-  /** every template managed from the scope (the page's kind) */
+  /** every template managed from the scope plus the hidden ones bound to other units (the page's kind) */
   templates: ResultTemplate[]
   onImported?: (copies: ResultTemplate[]) => void
 }) {
@@ -61,7 +62,7 @@ export function ImportFromUnitModal({ open, onClose, scopeId, units, templates, 
     try {
       // a copy for the whole scope carries no unit binding (= the owner's whole subtree)
       const unitIds = targets.filter((id) => id !== scopeId)
-      for (const x of chosen) copies.push(await dup.mutateAsync({ id: x.id, name: x.name, unitIds }))
+      for (const x of chosen) copies.push(await dup.mutateAsync({ id: x.id, name: x.name, unitIds, ownerUnitId: scopeId }))
       toast.success(t('catalog.templates.fromUnitDone', { n: copies.length }))
       onImported?.(copies)
       onClose()

@@ -9,7 +9,7 @@ import { repos } from '@/data'
 import type { AttributeSchema, Category, Id, ResultTemplate, ServiceType, TemplateAsset } from '@/domain'
 
 export type ServiceTypeQuery = { categoryId?: Id; search?: string; activeOnly?: boolean; unitId?: Id }
-export type TemplateQuery = { status?: string; serviceTypeId?: Id; unitId?: Id; search?: string }
+export type TemplateQuery = { status?: string; serviceTypeId?: Id; unitId?: Id; search?: string; others?: boolean }
 
 export const catalogKeys = {
   categories: (scopeId: Id) => ['categories', scopeId] as const,
@@ -40,9 +40,10 @@ export const useSchemas = (scopeId: Id) =>
 export const useSchema = (id: Id | null | undefined) =>
   useQuery({ queryKey: catalogKeys.schema(id ?? ''), queryFn: () => repos.catalog.getSchema(id!), enabled: !!id })
 
-/** `q.unitId` = templates usable at that unit; without it everything managed from the scope. */
-export const useTemplates = (scopeId: Id, q: TemplateQuery = {}) =>
-  useQuery({ queryKey: catalogKeys.templates(scopeId, q), queryFn: () => repos.templates.list(scopeId, q), enabled: !!scopeId, placeholderData: (p) => p })
+/** `q.unitId` = templates usable at that unit; without it everything managed from the scope; `q.others` adds the
+ *  templates of the units above that are bound only to other units (hidden from the scope's own list). */
+export const useTemplates = (scopeId: Id, q: TemplateQuery = {}, enabled = true) =>
+  useQuery({ queryKey: catalogKeys.templates(scopeId, q), queryFn: () => repos.templates.list(scopeId, q), enabled: enabled && !!scopeId, placeholderData: (p) => p })
 
 export const useTemplate = (id: Id | undefined) =>
   useQuery({ queryKey: catalogKeys.template(id ?? ''), queryFn: () => repos.templates.get(id!), enabled: !!id })
@@ -107,7 +108,7 @@ export function useTemplateStatus() {
 /** Draft copy of a template; `unitIds` binds the copy to the chosen units (a unit taking another unit's template). */
 export function useDuplicateTemplate() {
   const inv = useInvalidate()
-  return useMutation({ mutationFn: ({ id, name, unitIds }: { id: Id; name?: string; unitIds?: Id[] }) => repos.templates.duplicate(id, { name, unitIds }), onSuccess: () => inv([['templates']]) })
+  return useMutation({ mutationFn: ({ id, name, unitIds, ownerUnitId }: { id: Id; name?: string; unitIds?: Id[]; ownerUnitId?: Id }) => repos.templates.duplicate(id, { name, unitIds, ownerUnitId }), onSuccess: () => inv([['templates']]) })
 }
 /** The standard cheque as a new draft receipt template owned by the scope. */
 export function useCreateDefaultReceipt(scopeId: Id) {

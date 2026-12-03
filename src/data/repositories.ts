@@ -293,13 +293,15 @@ export interface OrderRepository {
 }
 
 export interface TemplateRepository {
-  /** `unitId` = templates usable at that unit; without it, everything managed from the scope */
-  list(scopeId: Id, q?: { status?: string; serviceTypeId?: Id; unitId?: Id; search?: string }): Promise<ResultTemplate[]>
+  /** `unitId` = templates usable at that unit; without it, everything managed from the scope; `others` adds the
+   *  templates of the units above that are bound only to other units (the scope's own list hides them) */
+  list(scopeId: Id, q?: { status?: string; serviceTypeId?: Id; unitId?: Id; search?: string; others?: boolean }): Promise<ResultTemplate[]>
   get(id: Id): Promise<ResultTemplate>
   save(input: Partial<ResultTemplate> & { scopeId: Id; id?: Id }): Promise<ResultTemplate>
   setStatus(id: Id, status: ResultTemplate['status']): Promise<ResultTemplate>
-  /** Draft copy; `name` / `unitIds` override the source (a facility importing another facility's template). */
-  duplicate(id: Id, opts?: { name?: string; unitIds?: Id[] }): Promise<ResultTemplate>
+  /** Draft copy; `name` / `unitIds` override the source; `ownerUnitId` = the unit the copy is made for and belongs
+   *  to (a facility importing another unit's template) — default: the source's owner. */
+  duplicate(id: Id, opts?: { name?: string; unitIds?: Id[]; ownerUnitId?: Id }): Promise<ResultTemplate>
   /** The standard cheque as a new draft receipt template (name / units / paper / label language optional). */
   createDefaultReceipt(scopeId: Id, input?: { name?: string; unitIds?: Id[]; paper?: 'Receipt80' | 'Receipt58'; language?: ResultTemplate['language'] }): Promise<ResultTemplate>
   delete(id: Id): Promise<void>
